@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Fraunces, Outfit } from "next/font/google";
 import { CartProvider } from "@/lib/cart-context";
 import { AuthProvider } from "@/lib/auth-context";
 import { NotificationsProvider } from "@/lib/notifications-context";
+import { DEMO_ACCESS_COOKIE, DEMO_ACCESS_TOKEN } from "@/lib/demo-access";
+import { DemoAccessGate } from "@/components/demo-access-gate";
 import { StoreSwitchModal } from "@/components/store-switch";
 import { ReportIssueButton } from "@/components/report-issue";
 import { FloatingHelpButtons } from "@/components/floating-help";
@@ -27,24 +30,31 @@ export const metadata: Metadata = {
   description: "One app. All Aheers stores. Infinity Rewards, shopping, delivery & account management.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const cookieStore = await cookies();
+  const hasDemoAccess = cookieStore.get(DEMO_ACCESS_COOKIE)?.value === DEMO_ACCESS_TOKEN;
+
   return (
     <html lang="en">
       <body className={`${outfit.variable} ${fraunces.variable} font-sans`}>
-        <AuthProvider>
-          <NotificationsProvider>
-            <CartProvider>
-              {children}
-              <GlobalCartBar />
-              <MobileStoreNav />
-              <GlobalDepartmentDrawer />
-              <MiniCartDrawer />
-              <StoreSwitchModal />
-              <ReportIssueButton />
-              <FloatingHelpButtons />
-            </CartProvider>
-          </NotificationsProvider>
-        </AuthProvider>
+        {hasDemoAccess ? (
+          <AuthProvider>
+            <NotificationsProvider>
+              <CartProvider>
+                {children}
+                <GlobalCartBar />
+                <MobileStoreNav />
+                <GlobalDepartmentDrawer />
+                <MiniCartDrawer />
+                <StoreSwitchModal />
+                <ReportIssueButton />
+                <FloatingHelpButtons />
+              </CartProvider>
+            </NotificationsProvider>
+          </AuthProvider>
+        ) : (
+          <DemoAccessGate />
+        )}
       </body>
     </html>
   );
